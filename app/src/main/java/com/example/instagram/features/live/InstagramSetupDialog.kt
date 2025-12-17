@@ -1,4 +1,4 @@
-package com.example.instagram
+package com.example.instagram.features.live
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult

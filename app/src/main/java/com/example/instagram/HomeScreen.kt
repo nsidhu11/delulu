@@ -7,9 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,12 +29,14 @@ data class SocialApp(
 )
 
 @Composable
-fun HomeScreen(onNavigateToInsta: () -> Unit) {
+fun HomeScreen(onNavigateToInsta: () -> Unit,
+               onNavigateToFeed: () -> Unit) {
     val context = LocalContext.current
 
     // Feature List with Custom Logos
     val features = listOf(
         SocialApp("Instagram Live", R.drawable.ig_logo, true),
+        SocialApp("Instagram Feed", R.drawable.ig_logo, true),
         SocialApp("FaceTime Call", R.drawable.facetime_logo, false),
         SocialApp("WhatsApp Chat", R.drawable.whatsapp_logo, false),
         SocialApp("TikTok Live", R.drawable.tiktok_logo, false)
@@ -72,9 +73,12 @@ fun HomeScreen(onNavigateToInsta: () -> Unit) {
                             .clip(RoundedCornerShape(16.dp))
                             .background(Color.White.copy(alpha = 0.9f))
                             .clickable {
-                                if (app.isWorking) {
+                                if (app.name == "Instagram Live") {
                                     onNavigateToInsta()
-                                } else {
+                                }else if (app.name == "Instagram Feed") {
+                                    onNavigateToFeed()
+                                }
+                                else {
                                     Toast.makeText(context, "${app.name} coming soon!", Toast.LENGTH_SHORT).show()
                                 }
                             }
