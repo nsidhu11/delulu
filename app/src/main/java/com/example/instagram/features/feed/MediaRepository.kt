@@ -17,20 +17,23 @@ import kotlin.random.Random
 data class DeluluPost(
     val id: String = UUID.randomUUID().toString(),
     val username: String,
-    val userAvatar: Int, // R.drawable resource ID
+    val userAvatar: Int,
     val location: String,
     val caption: String,
     val likeCount: Int,
-    val items: List<PostMediaItem>, // Can contain multiple items (Carousel)
-    val isReel: Boolean, // True if the post is a video Reel
+    val items: List<PostMediaItem>,
+    val isReel: Boolean,
     val timestamp: Long
 )
 
+// FIX: Added width and height properties here
 data class PostMediaItem(
     val uri: Uri,
     val isVideo: Boolean,
     val duration: Long,
-    val timestamp: Long // Crucial for grouping logic
+    val width: Int,
+    val height: Int,
+    val timestamp: Long
 )
 
 data class Story(
@@ -41,7 +44,7 @@ data class Story(
     val timestamp: Long
 )
 
-// --- FAKE METADATA GENERATORS ---
+// --- FAKE DATA ---
 
 val CAPTIONS = listOf(
     "Living for these moments ✨", "Core memory unlocked 🔓", "POV: You are here",
@@ -61,7 +64,6 @@ val LOCATIONS = listOf(
 
 class MediaRepository(private val context: Context) {
 
-    // Suspend function to prevent blocking the Main Thread
     suspend fun getDeluluFeed(): Pair<List<DeluluPost>, List<Story>> = withContext(Dispatchers.IO) {
         val allMedia = queryMediaStore()
 
@@ -72,40 +74,33 @@ class MediaRepository(private val context: Context) {
         val currentTime = System.currentTimeMillis()
         val oneDayMillis = 24 * 60 * 60 * 1000L
 
-        // Grouping buffers
         var carouselBuffer = mutableListOf<PostMediaItem>()
         var lastTime = 0L
 
         allMedia.forEach { item ->
             val isRecent = (currentTime - item.timestamp) < oneDayMillis
 
-            // 30% chance a "Today" photo becomes a Story instead of a Post
+            // 30% chance a "Today" photo becomes a Story
             if (isRecent && !item.isVideo && Random.nextFloat() < 0.3f) {
                 stories.add(
                     Story(
-                        username = "Your Story",
+                        username = FAKE_USERS.random(),
                         userAvatar = PROFILE_PICS.random(),
                         mediaItem = item,
                         timestamp = item.timestamp
                     )
                 )
             } else {
-                // FEED LOGIC
                 if (item.isVideo) {
-                    // Video found? Flush current photo buffer first
                     if (carouselBuffer.isNotEmpty()) {
                         posts.add(createPost(carouselBuffer, lastTime))
                         carouselBuffer = mutableListOf()
                     }
-                    // Add Video as a standalone Reel
                     posts.add(createPost(listOf(item), item.timestamp, isReel = true))
                 } else {
-                    // Photo found? Check 5-minute window for Carousel grouping
                     if (carouselBuffer.isNotEmpty()) {
                         val timeDiff = abs(lastTime - item.timestamp)
-                        // 5 minutes = 300,000ms
                         if (timeDiff > 300_000 || carouselBuffer.size >= 10) {
-                            // Time gap too big or buffer full -> Create Post
                             posts.add(createPost(carouselBuffer, lastTime))
                             carouselBuffer = mutableListOf()
                         }
@@ -116,7 +111,6 @@ class MediaRepository(private val context: Context) {
             }
         }
 
-        // Flush any remaining photos
         if (carouselBuffer.isNotEmpty()) {
             posts.add(createPost(carouselBuffer, lastTime))
         }
@@ -131,7 +125,7 @@ class MediaRepository(private val context: Context) {
             location = if (Random.nextBoolean()) LOCATIONS.random() else "",
             caption = CAPTIONS.random(),
             likeCount = Random.nextInt(50, 50000),
-            items = ArrayList(items), // Copy list
+            items = ArrayList(items),
             isReel = isReel,
             timestamp = timestamp
         )
@@ -140,21 +134,22 @@ class MediaRepository(private val context: Context) {
     private fun queryMediaStore(): List<PostMediaItem> {
         val items = mutableListOf<PostMediaItem>()
 
+        // FIX: Using MediaColumns directly to avoid resolution errors
         val projection = arrayOf(
             MediaStore.Files.FileColumns._ID,
             MediaStore.Files.FileColumns.DATE_TAKEN,
             MediaStore.Files.FileColumns.MEDIA_TYPE,
-            MediaStore.Files.FileColumns.DURATION
+            MediaStore.Files.FileColumns.DURATION,
+            MediaStore.MediaColumns.WIDTH,  // Fixed constant
+            MediaStore.MediaColumns.HEIGHT  // Fixed constant
         )
 
-        // Fetch Images AND Videos
         val selection = "${MediaStore.Files.FileColumns.MEDIA_TYPE}=? OR ${MediaStore.Files.FileColumns.MEDIA_TYPE}=?"
         val selectionArgs = arrayOf(
             MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE.toString(),
             MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO.toString()
         )
 
-        // Sort by Newest First
         val sortOrder = "${MediaStore.Files.FileColumns.DATE_TAKEN} DESC"
 
         val query = context.contentResolver.query(
@@ -170,13 +165,17 @@ class MediaRepository(private val context: Context) {
             val dateCol = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DATE_TAKEN)
             val typeCol = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.MEDIA_TYPE)
             val durCol = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns.DURATION)
+            // FIX: Using MediaColumns here as well
+            val widthCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.WIDTH)
+            val heightCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.HEIGHT)
 
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idCol)
                 val type = cursor.getInt(typeCol)
                 val dateTaken = cursor.getLong(dateCol)
-                // Default duration to 0 if null
                 val duration = if (!cursor.isNull(durCol)) cursor.getLong(durCol) else 0L
+                val width = if (!cursor.isNull(widthCol)) cursor.getInt(widthCol) else 0
+                val height = if (!cursor.isNull(heightCol)) cursor.getInt(heightCol) else 0
 
                 val isVideo = type == MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO
 
@@ -186,7 +185,11 @@ class MediaRepository(private val context: Context) {
                     id
                 )
 
-                items.add(PostMediaItem(uri, isVideo, duration, dateTaken))
+                // Ensure valid dimensions
+                val safeWidth = if (width > 0) width else 1080
+                val safeHeight = if (height > 0) height else 1080
+
+                items.add(PostMediaItem(uri, isVideo, duration, safeWidth, safeHeight, dateTaken))
             }
         }
         return items
