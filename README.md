@@ -55,9 +55,9 @@ This project demonstrates modern Android development practices, built entirely f
 
 ## Screenshots
 
-| Simulated Feed | Live Mode |
-| :---: | :---: |
-| <img src="ss1.png" width="300" alt="Feed"> | <img src="ss2.png" width="300" alt="Live"> |
+| Simulated Feed | Home Screen | Live Mode |
+| :---: | :---: | :---: |
+|  <img src="deluluSR.gif" width="250" alt="Simulated Feed"> | <img src="ss1.png" width="250" alt="Home Screen"> |<img src="ss2.png" width="250" alt="Live Mode"> |
 
 ---
 
