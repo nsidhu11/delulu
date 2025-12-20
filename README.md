@@ -53,10 +53,11 @@ This project demonstrates modern Android development practices, built entirely f
 
 ---
 
-## 📸 Screenshots
+## Screenshots
 
 | Simulated Feed | Live Mode |
-| ![Feed](ss1.png) | ![Live](ss2.png) |
+| :---: | :---: |
+| <img src="ss1.png" width="300" alt="Feed"> | <img src="ss2.png" width="300" alt="Live"> |
 
 ---
 
