@@ -1,4 +1,4 @@
-package com.example.instagram
+package com.example.deluluera
 
 import org.junit.Test
 

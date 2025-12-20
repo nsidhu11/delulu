@@ -5,13 +5,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.instagram"
+    namespace = "com.loop.deluluworld"
     compileSdk {
         version = release(36)
     }
 
     defaultConfig {
-        applicationId = "com.example.instagram"
+        applicationId = "com.loop.deluluworld"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
